@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba BLE de nodos</title>
+<!--
+  PRUEBA 6 — Página mínima para comprobar que cada nodo llega por Bluetooth
+  ANTES de usar la página completa. Muestra los 8 bytes decodificados.
+  Abrir en Chrome con http://localhost:8000/prueba_ble.html (ver guía, paso 10).
+-->
+<style>
+  :root { --fg:#1b2430; --muted:#5b6675; --bg:#f6f7f9; --card:#fff; --ok:#13795b; --bad:#b42318; --acc:#0f6fde; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); margin: 0; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #c9d1db; background: var(--card); cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .tarjeta { background: var(--card); border: 1px solid #e3e7ec; border-radius: 10px; padding: 14px; }
+  .tarjeta h2 { font-size: 16px; margin: 0 0 8px; }
+  .fila { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; border-bottom: 1px dashed #edf0f3; }
+  .fila b { font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  pre { background: #0f1720; color: #d6e2f0; padding: 10px; border-radius: 8px; font-size: 12px; overflow-x: auto; max-height: 160px; }
+</style>
+</head>
+<body>
+<h1>Prueba BLE de los nodos</h1>
+<p>Conecta un equipo a la vez. Si los valores cambian al mover el módulo, el nodo está listo para la página completa.</p>
+<div class="botones">
+  <button data-n="FISIO-PECHO">Conectar FISIO-PECHO</button>
+  <button data-n="FISIO-BRAZO">Conectar FISIO-BRAZO</button>
+  <button data-n="FISIO-ANTEBRAZO">Conectar FISIO-ANTEBRAZO</button>
+  <button data-n="HP">Conectar HealthyPi 5</button>
+</div>
+<div class="tarjetas" id="tarjetas"></div>
+<pre id="log">Registro:
+</pre>
+<script>
+const SVC = "edc935ae-0ca3-4cab-8871-14f9cf71d908";
+const DATA = "b82b6049-dd55-441f-a1ca-6e06d60a89f3";
+const HP_ECG_SVC = "00001122-0000-1000-8000-00805f9b34fb";
+const HP_ECG = "00001424-0000-1000-8000-00805f9b34fb";
+const log = (m) => { const el = document.getElementById("log"); el.textContent += m + "\n"; el.scrollTop = el.scrollHeight; };
+
+function tarjeta(nombre, filas) {
+  let el = document.getElementById("t-" + nombre);
+  if (!el) {
+    el = document.createElement("div"); el.className = "tarjeta"; el.id = "t-" + nombre;
+    document.getElementById("tarjetas").appendChild(el);
+  }
+  el.innerHTML = "<h2>" + nombre + "</h2>" +
+    filas.map(([k, v, cls]) => `<div class="fila"><span>${k}</span><b class="${cls || ""}">${v}</b></div>`).join("");
+}
+
+/* Decodifica un paquete de 8 bytes (mismo formato que js/ble-source.js) */
+function decodificar(v, off) {
+  const flags = v.getUint8(off + 1);
+  return {
+    seq: v.getUint8(off),
+    imuOk: !!(flags & 1), emgOk: !!(flags & 2), batBaja: !!(flags & 4),
+    inclinacion: v.getInt16(off + 2, true) / 100,
+    velocidad: v.getInt16(off + 4, true) / 10,
+    envolvente: v.getUint16(off + 6, true)
+  };
+}
+
+async function conectarNodo(nombre) {
+  const dev = await navigator.bluetooth.requestDevice({ filters: [{ name: nombre }], optionalServices: [SVC] });
+  log("Conectando a " + dev.name + "...");
+  const gatt = await dev.gatt.connect();
+  const ch = await (await gatt.getPrimaryService(SVC)).getCharacteristic(DATA);
+  let paquetes = 0, perdidos = 0, ultSeq = null, ultimo = null;
+  ch.addEventListener("characteristicvaluechanged", (e) => {
+    const v = e.target.value;
+    for (let off = 0; off + 8 <= v.byteLength; off += 8) {
+      const d = decodificar(v, off);
+      if (ultSeq !== null && d.seq !== ((ultSeq + 1) & 255)) perdidos += (d.seq - ultSeq - 1 + 256) & 255;
+      ultSeq = d.seq; paquetes++; ultimo = d;
+    }
+  });
+  await ch.startNotifications();
+  dev.addEventListener("gattserverdisconnected", () => log(nombre + " se desconectó"));
+  log(nombre + " conectado. Esperando datos...");
+  let prev = 0;
+  setInterval(() => {
+    if (!ultimo) return;
+    const hz = paquetes - prev; prev = paquetes;
+    tarjeta(nombre, [
+      ["Paquetes por segundo (esperado ≈ 50)", hz, hz >= 40 ? "ok" : "bad"],
+      ["Paquetes perdidos (total)", perdidos],
+      ["IMU", ultimo.imuOk ? "OK" : "FALLA", ultimo.imuOk ? "ok" : "bad"],
+      ["Inclinación del segmento", ultimo.inclinacion.toFixed(1) + " °"],
+      ["Velocidad angular", ultimo.velocidad.toFixed(1) + " °/s"],
+      ["Envolvente sEMG", ultimo.envolvente === 0xFFFF ? "este nodo no tiene MyoWare" : ultimo.envolvente + " mV"],
+      ...(ultimo.envolvente === 0xFFFF ? [] : [["MyoWare", ultimo.emgOk ? "OK" : "SIN SEÑAL", ultimo.emgOk ? "ok" : "bad"]]),
+      ["Batería baja", ultimo.batBaja ? "sí" : "no", ultimo.batBaja ? "bad" : "ok"]
+    ]);
+  }, 1000);
+}
+
+async function conectarHealthyPi() {
+  const dev = await navigator.bluetooth.requestDevice({
+    filters: [{ namePrefix: "healthypi" }, { namePrefix: "HealthyPi" }, { services: [HP_ECG_SVC] }],
+    optionalServices: [HP_ECG_SVC, "heart_rate"] });
+  log("Conectando a " + dev.name + "...");
+  const gatt = await dev.gatt.connect();
+  const ecg = await (await gatt.getPrimaryService(HP_ECG_SVC)).getCharacteristic(HP_ECG);
+  let muestras = 0, ultimaMuestra = null, fc = null;
+  ecg.addEventListener("characteristicvaluechanged", (e) => {
+    const v = e.target.value;
+    for (let i = 0; i + 4 <= v.byteLength; i += 4) { ultimaMuestra = v.getInt32(i, true); muestras++; }
+  });
+  await ecg.startNotifications();
+  try {
+    const hr = await (await gatt.getPrimaryService("heart_rate")).getCharacteristic("heart_rate_measurement");
+    hr.addEventListener("characteristicvaluechanged", (e) => {
+      const v = e.target.value; fc = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1);
+    });
+    await hr.startNotifications();
+  } catch (err) { log("Sin servicio de FC: " + err.message); }
+  log("HealthyPi 5 conectado.");
+  let prev = 0;
+  setInterval(() => {
+    const sps = muestras - prev; prev = muestras;
+    tarjeta("HealthyPi 5", [
+      ["Muestras de ECG por segundo (esperado ≈ 125)", sps, sps >= 100 ? "ok" : "bad"],
+      ["Última muestra (cuentas del ADC)", ultimaMuestra ?? "--"],
+      ["Frecuencia cardíaca", fc ? fc + " lpm" : "--"]
+    ]);
+  }, 1000);
+}
+
+document.querySelectorAll("button[data-n]").forEach((b) => b.addEventListener("click", () => {
+  if (!navigator.bluetooth) { log("Este navegador no tiene Web Bluetooth: usa Chrome o Edge."); return; }
+  const n = b.dataset.n;
+  (n === "HP" ? conectarHealthyPi() : conectarNodo(n)).catch((e) => log("Error: " + e.message));
+}));
+</script>
+</body>
+</html>

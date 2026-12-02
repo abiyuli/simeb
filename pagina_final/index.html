@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor de Ejercicio Terapéutico</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> Monitor de Ejercicio Terapéutico</div>
+  <nav class="steps">
+    <a href="#paciente">Paciente</a>
+    <a href="#conexion">1 · Conexión</a>
+    <a href="#calibracion">2 · Calibración</a>
+    <a href="#monitoreo">3 · Monitoreo</a>
+    <a href="#resumen">Resumen</a>
+    <a href="#ajustes">⚙ Ajustes</a>
+  </nav>
+  <div class="conn-pills">
+    <span id="pill-hp" class="pill off" title="HealthyPi 5">HealthyPi</span>
+    <span id="pill-pecho" class="pill off" title="Nodo central (pecho)">Pecho</span>
+    <span id="pill-brazo" class="pill off" title="Brazalete de brazo">Brazo</span>
+    <span id="pill-antebrazo" class="pill off" title="Brazalete de antebrazo">Antebrazo</span>
+  </div>
+  <div class="user-box">
+    <a href="#paciente" id="hdr-patient" class="pill warn" style="text-decoration:none">Sin paciente</a>
+    <span class="small muted" id="hdr-user"></span>
+    <button class="btn" id="btn-logout" style="padding:6px 12px" title="Cerrar sesión">Salir</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ===================== LOGIN ===================== -->
+<section id="view-login" class="view" hidden>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <div class="brand" style="margin-bottom:6px"><span class="dot"></span> Monitor de Ejercicio Terapéutico</div>
+      <p class="muted small">Acceso para fisioterapeutas</p>
+      <form id="form-login">
+        <div class="field"><label for="login-user">Usuario</label><input type="text" id="login-user" autocomplete="username" required></div>
+        <div class="field"><label for="login-pass">Contraseña</label><input type="password" id="login-pass" autocomplete="current-password" required></div>
+        <div class="login-error" id="login-error" role="alert"></div>
+        <button type="submit" class="btn primary lg" style="width:100%" id="login-btn">Ingresar</button>
+      </form>
+      <div class="demo-hint">
+        <span class="demo-flag">ACCESO DE PRUEBA</span>
+        <p class="small muted" style="margin:8px 0 0">Usuario de prueba: <b>fisio</b> · contraseña: <b>1234</b>.<br>Se reemplaza por autenticación real cuando exista el backend.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FICHA DEL PACIENTE ===================== -->
+<section id="view-paciente" class="view" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Ficha del paciente</h1>
+      <p class="muted">Datos básicos para la sesión de hoy. <b>No se guardan</b>: se borran al cerrar sesión o cerrar la página.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="pac-demo">Cargar paciente de ejemplo</button>
+      <button type="button" class="btn" id="pac-clear">Limpiar</button>
+    </div>
+  </div>
+
+  <form id="form-paciente">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>Identificación</h2>
+        <div class="field"><label for="pac-nombre">Nombres y apellidos *</label><input type="text" id="pac-nombre" required></div>
+        <div class="grid grid-2" style="gap:0 16px">
+          <div class="field"><label for="pac-codigo">N.º de historia clínica</label><input type="text" id="pac-codigo"></div>
+          <div class="field"><label for="pac-dni">DNI</label><input type="text" id="pac-dni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" title="8 dígitos"></div>
+          <div class="field"><label for="pac-edad">Edad (años) *</label><input type="number" id="pac-edad" min="18" max="100" required><span class="hint">Se usa para la alarma de FC.</span></div>
+          <div class="field"><label for="pac-sexo">Sexo</label>
+            <select id="pac-sexo"><option value="">—</option><option>Femenino</option><option>Masculino</option></select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Datos clínicos</h2>
+        <div class="field"><label for="pac-dx">Diagnóstico</label>
+          <select id="pac-dx">
+            <option value="">—</option>
+            <option>ACV isquémico</option>
+            <option>ACV hemorrágico</option>
+            <option>Otro</option>
+          </select></div>
+        <div class="grid grid-2" style="gap:0 16px">
+          <div class="field"><label for="pac-evol">Tiempo de evolución (meses)</label><input type="number" id="pac-evol" min="0" max="600"></div>
+          <div class="field"><label for="pac-lado">Miembro superior afectado *</label>
+            <select id="pac-lado" required><option value="">—</option><option value="derecho">Derecho</option><option value="izquierdo">Izquierdo</option></select></div>
+          <div class="field"><label for="pac-peso">Peso (kg)</label><input type="number" id="pac-peso" min="20" max="250" step="0.1"></div>
+          <div class="field"><label for="pac-talla">Talla (cm)</label><input type="number" id="pac-talla" min="100" max="220"></div>
+        </div>
+        <div class="device-row"><span class="muted">IMC</span><b id="pac-imc">--</b></div>
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top:20px; justify-content:flex-end; align-items:center">
+      <span class="small muted" id="pac-msg"></span>
+      <button type="submit" class="btn primary lg">Guardar y continuar a conexión →</button>
+    </div>
+  </form>
+</section>
+
+<!-- ===================== 1. CONEXIÓN ===================== -->
+<section id="view-conexion" class="view" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Conexión de dispositivos</h1>
+      <p class="muted">Cada equipo se conecta por Bluetooth (BLE) por separado. Deben estar encendidos (LED prendido) y a menos de 5 m.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" id="connect-all">Conectar siguiente</button>
+    </div>
+  </div>
+
+  <div class="card notice" id="ble-warning" hidden></div>
+
+  <div class="grid grid-2" id="device-grid"><!-- tarjetas generadas en conexion.js --></div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-head">
+      <div>
+        <h2>Vista previa de señal</h2>
+        <span class="muted small">Comprueba que llegan datos antes de calibrar</span>
+      </div>
+      <div class="small">Ángulo del codo: <b id="prev-codo">--</b>° · Inclinación del pecho: <b id="prev-pecho">--</b>°</div>
+    </div>
+    <div class="grid grid-2">
+      <div>
+        <h3>ECG</h3>
+        <div class="chart-wrap"><canvas id="prev-ecg"></canvas><span class="placeholder-tag">HealthyPi 5</span></div>
+      </div>
+      <div>
+        <h3>Envolvente sEMG del bíceps</h3>
+        <div class="chart-wrap"><canvas id="prev-emg"></canvas><span class="placeholder-tag">MyoWare 2.0 · nodo central</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:20px; justify-content:flex-end; align-items:center">
+    <span class="small muted" id="conn-hint"></span>
+    <button class="btn primary lg" id="go-calib" disabled>Continuar a calibración →</button>
+  </div>
+</section>
+
+<!-- ===================== 2. CALIBRACIÓN ===================== -->
+<section id="view-calibracion" class="view" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Calibración</h1>
+      <p class="muted">Paciente sentado, espalda apoyada, brazo <b>relajado y quieto</b> en una postura cómoda. Completa los tres pasos: sin ellos no se puede iniciar la sesión.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-3">
+    <div class="card calib-step" id="calib-imu">
+      <div class="calib-num">1</div>
+      <div style="flex:1">
+        <h2>Postura e IMU en reposo</h2>
+        <p class="muted small">Mide el ángulo del codo con el goniómetro e ingrésalo. Luego el paciente se queda quieto 5 s: se toma la referencia de los 3 IMU y se verifica con el IMU del pecho que la postura sea estable.</p>
+        <div class="field" style="margin-bottom:6px"><label for="gonio-ref">Ángulo del codo con goniómetro (°)</label>
+          <input type="number" id="gonio-ref" min="0" max="150" step="1" placeholder="0 = extensión completa"></div>
+        <div class="progress"><div data-role="bar"></div></div>
+        <div class="small" data-role="result">Sin calibrar</div>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn primary" data-role="run">Calibrar IMU (5 s)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card calib-step" id="calib-emg">
+      <div class="calib-num">2</div>
+      <div style="flex:1">
+        <h2>sEMG en reposo</h2>
+        <p class="muted small">Bíceps relajado 5 s. Se registra la amplitud de la envolvente en reposo como referencia para comparar durante el ejercicio.</p>
+        <div class="progress"><div data-role="bar"></div></div>
+        <div class="small" data-role="result">Sin registrar</div>
+        <div class="actions" style="margin-top:10px">
+          <button class="btn primary" data-role="run">Registrar sEMG en reposo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card calib-step" id="calib-hr">
+      <div class="calib-num">3</div>
+      <div style="flex:1">
+        <h2>FC de reposo</h2>
+        <p class="muted small">Paciente sentado y tranquilo 30 s. Se promedia la FC del HealthyPi 5 y se usa para el límite de alerta <b>FC de reposo + 20 lpm</b>.</p>
+        <div class="progress"><div data-role="bar"></div></div>
+        <div class="small" data-role="result">Sin registrar</div>
+        <div class="actions" style="margin-top:10px; align-items:center">
+          <button class="btn primary" data-role="run">Medir FC de reposo</button>
+          <span class="small muted">o manual:</span>
+          <input type="number" id="hr-rest-manual" class="inline-input" min="40" max="120" placeholder="lpm">
+          <button class="btn" id="hr-rest-set">Usar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-head"><h2>Lectura actual</h2><span class="muted small">Debe mantenerse estable durante la calibración</span></div>
+      <div class="grid grid-2">
+        <div class="stat"><span class="label">Ángulo codo</span><span><span class="value" id="cal-codo">--</span><span class="unit">°</span></span></div>
+        <div class="stat"><span class="label">Inclinación pecho</span><span><span class="value" id="cal-pecho">--</span><span class="unit">°</span></span></div>
+        <div class="stat"><span class="label">Envolvente sEMG</span><span><span class="value" id="cal-emg">--</span><span class="unit">mV</span></span></div>
+        <div class="stat"><span class="label">FC</span><span><span class="value" id="cal-hr">--</span><span class="unit">lpm</span></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Validación con goniómetro</h2><span class="muted small">Opcional · exigencia 5: error ≤ ±10° en 0°, 45° y 90°</span></div>
+      </div>
+      <p class="small muted">Coloca el codo en cada ángulo con el goniómetro y presiona <b>Registrar</b>. Hazlo después del paso 1.</p>
+      <table>
+        <thead><tr><th>Goniómetro</th><th class="num">IMU</th><th class="num">Error</th><th>Resultado</th><th></th></tr></thead>
+        <tbody id="valid-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:20px; justify-content:space-between">
+    <a class="btn" href="#conexion">← Volver</a>
+    <button class="btn primary lg" id="go-monitor" disabled>Ir a monitoreo →</button>
+  </div>
+</section>
+
+<!-- ===================== 3. MONITOREO EN VIVO ===================== -->
+<section id="view-monitoreo" class="view" hidden>
+  <div id="alert-banner" class="alert-banner" role="alert">
+    <span>⚠</span><span id="alert-text">Alerta</span>
+    <button class="btn" id="alert-ack" style="margin-left:auto">Silenciar</button>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="session-bar">
+      <div>
+        <h3 style="margin:0">Sesión</h3>
+        <span class="timer" id="timer">00:00</span>
+      </div>
+      <span class="pill off" id="session-status">Detenida</span>
+      <div class="small"><span class="muted">Paciente:</span> <b id="mon-patient">—</b></div>
+      <div class="small muted">Ejercicio: extensión de codo · Repeticiones: <b id="reps">0</b></div>
+      <div class="actions" style="margin-left:auto; align-items:center">
+        <span class="small start-hint" id="start-hint"></span>
+        <button class="btn ok" id="btn-start">▶ Iniciar sesión</button>
+        <button class="btn danger" id="btn-stop" disabled>■ Detener</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Valores numéricos (refresco cada 500 ms) -->
+  <div class="grid grid-4" style="margin-bottom:16px">
+    <div class="card stat tile-ecg" id="tile-hr">
+      <span class="label">Frecuencia cardiaca</span>
+      <span><span class="value" id="v-hr">--</span><span class="unit">lpm</span></span>
+      <span class="sub" id="v-hr-sub">Límite: --</span>
+    </div>
+    <div class="card stat tile-emg">
+      <span class="label">Envolvente sEMG bíceps</span>
+      <span><span class="value" id="v-emg">--</span><span class="unit">mV</span></span>
+      <span class="sub" id="v-emg-sub">Reposo: --</span>
+    </div>
+    <div class="card stat tile-imu">
+      <span class="label">Ángulo del codo</span>
+      <span><span class="value" id="v-codo">--</span><span class="unit">°</span></span>
+      <span class="sub" id="v-codo-rom">ROM: --</span>
+    </div>
+    <div class="card stat tile-imu">
+      <span class="label">Velocidad angular</span>
+      <span><span class="value" id="v-vel">--</span><span class="unit">°/s</span></span>
+      <span class="sub" id="v-vel-sub">--</span>
+    </div>
+  </div>
+
+  <div class="grid grid-main">
+    <!-- Gráficas -->
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><h2>ECG</h2><span class="muted small">HealthyPi 5 · ventana 5 s · cuadrícula menor 0,2 s</span></div>
+        <div class="chart-wrap tall"><canvas id="ch-ecg"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Envolvente sEMG del bíceps</h2><span class="muted small">MyoWare 2.0 (salida ENV) · ventana 10 s</span></div>
+        <div class="chart-wrap tall"><canvas id="ch-emg"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Ángulo del codo</h2><span class="muted small">0° = extensión completa · IMU brazo + antebrazo · ventana 15 s</span></div>
+        <div class="chart-wrap"><canvas id="ch-codo"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Lateral -->
+    <div class="grid" style="align-content:start">
+      <div class="card">
+        <div class="card-head"><h2>Codo</h2></div>
+        <div class="gauge">
+          <span id="g-codo-svg"></span>
+          <div><div class="small muted">Ángulo actual</div><b id="g-codo-v">--°</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Dispositivos</h2></div>
+        <div id="m-devices"></div>
+        <div class="device-row"><span class="muted">Sensores</span><span id="m-sensors" class="small">--</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Alertas de la sesión</h2><span class="pill off" id="alert-count">0</span></div>
+        <ul class="alert-list" id="alert-list"><li class="empty">Sin alertas</li></ul>
+        <p class="small muted" style="margin:10px 0 0">Las alertas aparecen solo aquí, para no alarmar al paciente. El buzzer del dispositivo suena solo ante fallas técnicas que detecta el propio ESP32-C3.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== RESUMEN ===================== -->
+<section id="view-resumen" class="view" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Resumen de la sesión</h1>
+      <p class="muted">Solo se muestra en pantalla: <b>no se guarda</b>. Anota los valores; al cerrar la página o iniciar otra sesión se pierden.</p>
+      <p style="margin:0">Paciente: <b id="r-patient">—</b> · Fecha: <span id="r-date">--</span></p>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="window.print()">Imprimir</button>
+      <a class="btn primary" href="#monitoreo">Nueva sesión</a>
+    </div>
+  </div>
+  <div id="resumen-empty" class="card"><p class="muted" style="margin:0">Todavía no hay una sesión terminada. Inicia y detén una sesión en <a href="#monitoreo">Monitoreo</a>.</p></div>
+  <div id="resumen-body" hidden>
+    <div class="grid grid-4" style="margin-bottom:16px">
+      <div class="card stat"><span class="label">Duración</span><span class="value" id="r-dur">--</span></div>
+      <div class="card stat"><span class="label">Repeticiones</span><span class="value" id="r-reps">--</span></div>
+      <div class="card stat tile-imu"><span class="label">ROM del codo</span><span><span class="value" id="r-rom">--</span><span class="unit">°</span></span></div>
+      <div class="card stat"><span class="label">Alertas</span><span class="value" id="r-alerts">--</span></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Variables</h2></div>
+        <table>
+          <thead><tr><th>Variable</th><th class="num">Mín</th><th class="num">Prom</th><th class="num">Máx</th></tr></thead>
+          <tbody id="r-table"></tbody>
+        </table>
+        <div id="r-valid"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Evolución en la sesión</h2><span class="muted small">cada 500 ms</span></div>
+        <h3>Frecuencia cardiaca (lpm)</h3>
+        <div class="chart-wrap" style="height:150px"><canvas id="r-ch-hr"></canvas></div>
+        <h3 style="margin-top:12px">Envolvente sEMG (mV)</h3>
+        <div class="chart-wrap" style="height:150px"><canvas id="r-ch-emg"></canvas></div>
+        <h3 style="margin-top:12px">Ángulo del codo (°)</h3>
+        <div class="chart-wrap" style="height:150px"><canvas id="r-ch-codo"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-head"><h2>Alertas ocurridas</h2></div>
+      <ul class="alert-list" id="r-alert-list"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== AJUSTES ===================== -->
+<section id="view-ajustes" class="view" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Ajustes de umbrales</h1>
+      <p class="muted">El fisioterapeuta puede ajustar los límites de alerta para cada paciente.</p>
+    </div>
+  </div>
+  <form id="form-ajustes" class="grid grid-2">
+    <div class="card">
+      <h2>Alarma de FC alta</h2>
+      <p class="small muted">Se calcula para cada paciente. Alerta si la FC supera la <b>FC de reposo + margen</b> o el <b>% de la FC máxima estimada por edad</b>, lo que ocurra primero (Billinger et al., <i>Stroke</i> 2014, AHA/ASA).</p>
+      <div class="field"><label for="edad">Edad del paciente (años)</label><input type="number" id="edad" min="18" max="100"></div>
+      <label class="switch" style="margin-bottom:14px"><input type="checkbox" id="betabloq"> Toma betabloqueadores <span class="small muted">(FCmáx = 164 − 0,7·edad, ACSM)</span></label>
+      <div class="field"><label for="fcRestMargin">Límite relativo: FC de reposo + (lpm)</label><input type="number" id="fcRestMargin" min="5" max="40"><span class="hint">Alerta principal. Recomendado: 20 lpm.</span></div>
+      <div class="field"><label for="fcMaxPct">Límite absoluto: % de FCmáx estimada</label><input type="number" id="fcMaxPct" min="50" max="90"><span class="hint">Recomendado: 80 % (rango AHA 55–80 %).</span></div>
+      <div class="card" style="background:var(--surface-2);box-shadow:none;padding:12px">
+        <table>
+          <tbody id="hr-limits"></tbody>
+        </table>
+      </div>
+      <div class="field" style="margin-top:14px"><label for="fcMin">FC mínima (lpm)</label><input type="number" id="fcMin" min="30" max="80"><span class="hint">Alerta si la FC cae debajo de este valor.</span></div>
+    </div>
+    <div class="card">
+      <h2>Dispositivos</h2>
+      <div class="field"><label for="batLow">Batería baja: alerta debajo de (%)</label><input type="number" id="batLow" min="5" max="50"><span class="hint">Aplica al HealthyPi 5 y a los tres nodos ESP32-C3. Exigencia 6: 20 %.</span></div>
+      <div class="field"><label for="disconnectSec">Sensor sin datos / pérdida de BLE tras (s)</label><input type="number" id="disconnectSec" min="1" max="10"><span class="hint">Exigencia 6: más de 3 s.</span></div>
+    </div>
+    <div class="card">
+      <h2>Alertas</h2>
+      <label class="switch"><input type="checkbox" id="soundOn"> Alerta sonora en la página</label>
+      <p class="small muted" style="margin-top:10px">La envolvente sEMG se muestra solo como dato, sin alerta. El buzzer del dispositivo no se controla desde aquí: suena solo ante fallas técnicas del ESP32-C3.</p>
+      <button type="button" class="btn" id="test-sound">Probar sonido</button>
+    </div>
+    <div class="card">
+      <h2>Visualización</h2>
+      <div class="field"><label for="refreshMs">Refresco de valores</label>
+        <select id="refreshMs"><option value="500">500 ms (2 Hz)</option><option value="250">250 ms (4 Hz)</option><option value="1000">1000 ms (1 Hz)</option></select>
+        <span class="hint">Exigencia 1: valores actualizados cada ≤ 1 s.</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="invertCodo"> Invertir sentido del ángulo del codo</label>
+      <label class="switch" style="margin-top:12px"><input type="checkbox" id="ecgFilter"> Filtrar el ECG</label>
+      <p class="small muted" style="margin-top:6px">Pasa altos 0,5 Hz, notch 60 Hz y pasa bajos 40 Hz. <b>Desactívalo para pruebas con el simulador de paciente (ProSim)</b>: el filtro cambia las ondas de prueba (cuadradas, triangulares y senos de baja o alta frecuencia).</p>
+      <p class="small muted" style="margin-top:6px">Márcalo si al <b>flexionar</b> el codo el ángulo en pantalla <b>baja</b> en vez de subir (depende de cómo se montaron los IMU y del brazo afectado). Después de cambiarlo, repite la calibración.</p>
+    </div>
+    <div class="actions" style="grid-column:1/-1; justify-content:flex-end">
+      <span class="small muted" id="saved-msg" style="align-self:center"></span>
+      <button type="button" class="btn" id="reset-ajustes">Restaurar valores</button>
+      <button type="submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</section>
+
+</main>
+<footer>Prototipo · Instrumentación Biomédica · Grupo 3 · No es un dispositivo de diagnóstico</footer>
+
+<!-- Núcleo -->
+<script src="js/common.js"></script>
+<script src="js/charts.js"></script>
+<!-- Fuente de datos: Bluetooth (BLE) real -->
+<script src="js/filters.js"></script>
+<script src="js/ble-source.js"></script>
+<script src="js/data-source.js"></script>
+<!-- Pantallas -->
+<script src="js/views/conexion.js"></script>
+<script src="js/views/calibracion.js"></script>
+<script src="js/views/monitoreo.js"></script>
+<script src="js/views/resumen.js"></script>
+<script src="js/views/ajustes.js"></script>
+<script src="js/views/login.js"></script>
+<script src="js/views/paciente.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
